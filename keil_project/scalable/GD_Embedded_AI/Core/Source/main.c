@@ -33,15 +33,24 @@ OF SUCH DAMAGE.
 */
 
 #include <stdio.h>
+#include <string.h>
 #include "gd32h759i_eval.h"
 #include "gd_nn_interface.h"
 #include "nn_model_configure.h"
 #include "nn_model_benchmark.h"
+#include "imu_n300_packet120.h"
 
 void mpu_config(void);
+/* 1: 运行双IMU CSV采集；0: 运行原NN流程 */
+#define IMU_N300_FUSION_DEMO     (1U)
+#define IMU_FEATURES_PER_FRAME   (12U)
 
 /* input and output code */
-float* input_data = (float*)static_buffer_peak;  
+/* 注意：不要把滑窗输入放在 static_buffer_peak 上。
+ * static_buffer_peak 也是模型中间层/输出工作内存，invoke 后会被覆盖，
+ * 造成下一次滑窗输入被污染并引发输出发散。 */
+static float g_model_input_buf[INPUT_SIZE];
+float* input_data = g_model_input_buf;  
 float* output_data_ptr[1];  
     
 /* nn_report init macro */
@@ -86,7 +95,6 @@ static nn_model imu_error_scalable_window;
 */
 int main(void)
 {
-
     /* error_record */
     error_type ret_error = ok;
 #if defined(GD32H7XX) || defined(GD32H77D) || defined(GD32H77E)
@@ -99,6 +107,79 @@ int main(void)
     systick_config();
     /* mpu_config */
     mpu_config();
+
+#if IMU_N300_FUSION_DEMO
+    uint32_t frames_in_window = 0U;
+    const uint32_t window_frames = (INPUT_SIZE / IMU_FEATURES_PER_FRAME);
+    imu_n300_dual_imu40_t dual_sample;
+
+    /* 先打开调试串口，确保任何后续错误都能打印出来 */
+    uart_debug_init();
+    printf("\r\n[BOOT] IMU fusion demo booting...\r\n");
+
+    if ((INPUT_SIZE % IMU_FEATURES_PER_FRAME) != 0U) {
+        printf("input size mismatch: INPUT_SIZE=%u not multiple of %u\r\n",
+               (unsigned int)INPUT_SIZE,
+               (unsigned int)IMU_FEATURES_PER_FRAME);
+        while (1) {
+        }
+    }
+
+    nn_model_struct_init(imu_error_scalable_window);
+    ret_error = nn_model_init(&imu_error_scalable_window);
+    if(ret_error != ok) {
+        printf("init error: %d\r\n", ret_error);
+        return -1;
+    }
+
+    nn_report_init(nn_report, SystemCoreClock, model_name, operator_name);
+    uart_imu_init();
+    printf("\r\n[FUSION] dual-IMU window=%u frame, input=%u\r\n",
+           (unsigned int)window_frames,
+           (unsigned int)INPUT_SIZE);
+
+    while(1) {
+        imu_process();
+        while (imu_n300_packet120_pop_dual_imu40(&dual_sample)) {
+            uint32_t base;
+
+            if (frames_in_window < window_frames) {
+                base = frames_in_window * IMU_FEATURES_PER_FRAME;
+                frames_in_window++;
+            } else {
+                memmove(&input_data[0],
+                        &input_data[IMU_FEATURES_PER_FRAME],
+                        (INPUT_SIZE - IMU_FEATURES_PER_FRAME) * sizeof(float));
+                base = INPUT_SIZE - IMU_FEATURES_PER_FRAME;
+            }
+
+            input_data[base + 0U]  = dual_sample.imu1_acc_mps2[0];
+            input_data[base + 1U]  = dual_sample.imu1_acc_mps2[1];
+            input_data[base + 2U]  = dual_sample.imu1_acc_mps2[2];
+            input_data[base + 3U]  = dual_sample.imu1_gyr_rps[0];
+            input_data[base + 4U]  = dual_sample.imu1_gyr_rps[1];
+            input_data[base + 5U]  = dual_sample.imu1_gyr_rps[2];
+            input_data[base + 6U]  = dual_sample.imu2_acc_mps2[0];
+            input_data[base + 7U]  = dual_sample.imu2_acc_mps2[1];
+            input_data[base + 8U]  = dual_sample.imu2_acc_mps2[2];
+            input_data[base + 9U]  = dual_sample.imu2_gyr_rps[0];
+            input_data[base + 10U] = dual_sample.imu2_gyr_rps[1];
+            input_data[base + 11U] = dual_sample.imu2_gyr_rps[2];
+
+            if (frames_in_window >= window_frames) {
+                ret_error = nn_model_invoke(&imu_error_scalable_window);
+                if (ret_error == ok) {
+                    float *out = output_data_ptr[0];
+                    printf("OUT,%f,%f,%f,%f,%f,%f\r\n",
+                           (double)out[0], (double)out[1], (double)out[2],
+                           (double)out[3], (double)out[4], (double)out[5]);
+                } else {
+                    printf("invoke error: %d\r\n", ret_error);
+                }
+            }
+        }
+    }
+#else
     
     /* model init */
     nn_model_struct_init(imu_error_scalable_window);
@@ -157,6 +238,7 @@ int main(void)
     while(1) {
     
     }
+#endif
 
 }
 

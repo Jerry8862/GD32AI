@@ -105,17 +105,17 @@ typedef enum
 /* eval board low layer COM */
 #define COMn                             1U
 
-/* definition for COM, connected to USART0 */
+/* definition for COM, connected to USART0 (GD32H759I-START) */
 
 #define EVAL_COM                         USART0
 #define EVAL_COM_CLK                     RCU_USART0
 
-#define EVAL_COM_TX_PIN                  GPIO_PIN_9
-#define EVAL_COM_RX_PIN                  GPIO_PIN_10
+#define EVAL_COM_TX_PIN                  GPIO_PIN_4
+#define EVAL_COM_RX_PIN                  GPIO_PIN_5
 
-#define EVAL_COM_GPIO_PORT               GPIOA
-#define EVAL_COM_GPIO_CLK                RCU_GPIOA
-#define EVAL_COM_AF                      GPIO_AF_7
+#define EVAL_COM_GPIO_PORT               GPIOF
+#define EVAL_COM_GPIO_CLK                RCU_GPIOF
+#define EVAL_COM_AF                      GPIO_AF_4
 
 /* function declarations */
 /* configure led GPIO */

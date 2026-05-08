@@ -10,8 +10,8 @@
       <TargetName>GD32H759_NN_Invoke</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
-      <pArmCC>6120000::V6.12::.\ARMCLANG</pArmCC>
-      <pCCUsed>6120000::V6.12::.\ARMCLANG</pCCUsed>
+      <pArmCC>6070000::V6.7::.\ARMCLANG</pArmCC>
+      <pCCUsed>6070000::V6.7::.\ARMCLANG</pCCUsed>
       <uAC6>1</uAC6>
       <TargetOption>
         <TargetCommonOption>
@@ -185,7 +185,6 @@
             <hadXRAM>1</hadXRAM>
             <uocXRam>0</uocXRam>
             <RvdsVP>3</RvdsVP>
-            <RvdsMve>0</RvdsMve>
             <hadIRAM2>1</hadIRAM2>
             <hadIROM2>0</hadIROM2>
             <StupSel>8</StupSel>
@@ -326,7 +325,6 @@
             <uThumb>0</uThumb>
             <uSurpInc>0</uSurpInc>
             <uC99>0</uC99>
-            <uGnu>0</uGnu>
             <useXO>0</useXO>
             <v6Lang>3</v6Lang>
             <v6LangP>3</v6LangP>
@@ -417,6 +415,11 @@
               <FileName>nn_usart.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Core\Source\nn_usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>imu_n300_packet120.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Source\imu_n300_packet120.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -512,11 +515,6 @@
               <FileName>gd32h7xx_efuse.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Firmwares\GD32H7xx_standard_peripheral\Source\gd32h7xx_efuse.c</FilePath>
-            </File>
-            <File>
-              <FileName>gd32h7xx_enet.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Firmwares\GD32H7xx_standard_peripheral\Source\gd32h7xx_enet.c</FilePath>
             </File>
             <File>
               <FileName>gd32h7xx_exmc.c</FileName>
